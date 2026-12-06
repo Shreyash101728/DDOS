@@ -1,0 +1,10 @@
+{
+  "id": "snap_0078",
+  "label": "chg_20261106_0078",
+  "created": 1793940635.59,
+  "firewall": [
+    "-A NETASSIST -p udp -m hashlimit --hashlimit-above 3003/sec --hashlimit-burst 1000 --hashlimit-mode srcip --hashlimit-name na202611060077 -m comment --comment \"netassist:chg_20261106_0077\" -j DROP"
+  ],
+  "tc": {},
+  "checksum": "2267d89de759de2a9c726fdcaa5b3909fcec887987c427fcc236a9efdf59a799"
+}

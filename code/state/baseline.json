@@ -1,0 +1,11 @@
+{
+  "total_pps": 3.27,
+  "udp_pps": 0.0,
+  "tcp_pps": 3.27,
+  "icmp_pps": 0.0,
+  "interface_rx_mbit": 0.0,
+  "interface_tx_mbit": 0.0,
+  "std_total_pps": 2.45,
+  "samples": 3,
+  "learned": true
+}

@@ -1,0 +1,56 @@
+# --- Secrets and local settings (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_*
+authorized_keys
+confirm_secret
+
+# --- Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# --- Virtual environments
+venv/
+.venv/
+env/
+
+# --- Test, coverage and linter caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# --- Runtime data written by the server and simulated runs
+logs/*
+!logs/.gitkeep
+state/*
+!state/.gitkeep
+*.log
+
+# --- Editors and OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- Office lock files (created while a .docx/.pptx is open)
+~$*
+
+# --- Backup leftovers and local build outputs
+*.bak
+*.patch
+*.orig
+*.rej
+docs/*.pdf

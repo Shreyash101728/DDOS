@@ -1,0 +1,150 @@
+{
+  "id": "snap_0010",
+  "label": "chg_20261106_0010",
+  "created": 1793931851.666,
+  "firewall": [],
+  "tc": {
+    "eth0": {
+      "rate_mbit": 30.0,
+      "kind": "htb",
+      "classes": [
+        {
+          "name": "web",
+          "rate_mbit": 20.0,
+          "ceil_mbit": null,
+          "priority": 1,
+          "match": {
+            "protocol": "tcp",
+            "dport": 80,
+            "src": null
+          }
+        },
+        {
+          "name": "default",
+          "rate_mbit": 10.0,
+          "ceil_mbit": null,
+          "priority": 1,
+          "match": {
+            "protocol": null,
+            "dport": null,
+            "src": null
+          }
+        }
+      ],
+      "commands": [
+        [
+          "qdisc",
+          "add",
+          "dev",
+          "eth0",
+          "root",
+          "handle",
+          "1:",
+          "htb",
+          "default",
+          "30"
+        ],
+        [
+          "class",
+          "add",
+          "dev",
+          "eth0",
+          "parent",
+          "1:",
+          "classid",
+          "1:1",
+          "htb",
+          "rate",
+          "30mbit",
+          "ceil",
+          "30mbit"
+        ],
+        [
+          "class",
+          "add",
+          "dev",
+          "eth0",
+          "parent",
+          "1:1",
+          "classid",
+          "1:10",
+          "htb",
+          "rate",
+          "20mbit",
+          "ceil",
+          "20mbit",
+          "prio",
+          "1"
+        ],
+        [
+          "filter",
+          "add",
+          "dev",
+          "eth0",
+          "protocol",
+          "ip",
+          "parent",
+          "1:",
+          "prio",
+          "1",
+          "u32",
+          "match",
+          "ip",
+          "protocol",
+          "6",
+          "0xff",
+          "match",
+          "ip",
+          "sport",
+          "80",
+          "0xffff",
+          "flowid",
+          "1:10"
+        ],
+        [
+          "filter",
+          "add",
+          "dev",
+          "eth0",
+          "protocol",
+          "ip",
+          "parent",
+          "1:",
+          "prio",
+          "1",
+          "u32",
+          "match",
+          "ip",
+          "protocol",
+          "6",
+          "0xff",
+          "match",
+          "ip",
+          "dport",
+          "80",
+          "0xffff",
+          "flowid",
+          "1:10"
+        ],
+        [
+          "class",
+          "add",
+          "dev",
+          "eth0",
+          "parent",
+          "1:1",
+          "classid",
+          "1:30",
+          "htb",
+          "rate",
+          "10mbit",
+          "ceil",
+          "10mbit",
+          "prio",
+          "1"
+        ]
+      ]
+    }
+  },
+  "checksum": "f0b65ff21394a38a94b9e3db1a03dd8189ab071468d0c715a45a36042b91f053"
+}

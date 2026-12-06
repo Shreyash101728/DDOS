@@ -1,0 +1,17 @@
+# Global policy: managed interfaces, hard limits, test targets.
+version: 1
+mode: enforce            # enforce | audit_only  (audit_only logs decisions but does NOT enforce DENY; testing only)
+managed_interfaces: [eth0]
+management:
+  interface: eth0
+  mcp_port: 8000
+  admin_hosts: [172.30.0.5]
+limits:
+  max_block_prefix: 24          # never block a network wider than /24
+  min_bandwidth_mbit: 1
+  max_bandwidth_mbit: 1000
+  max_active_agent_rules: 50
+  default_block_duration_s: 3600
+  auto_revert_timeout_s: 60
+  pending_confirmation_ttl_s: 120
+allowed_test_targets: [172.30.0.10, 172.30.0.20, 172.30.0.66, 172.30.0.5]

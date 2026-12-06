@@ -1,0 +1,94 @@
+# What each MCP tool may do. Unknown tools are denied (default: deny).
+actions:
+  get_firewall_rules:     {decision: allow}
+  get_bandwidth_config:   {decision: allow}
+  get_rate_limits:        {decision: allow}
+  get_interface_stats:    {decision: allow}
+  get_traffic_stats:      {decision: allow}
+  get_top_talkers:        {decision: allow}
+  get_active_connections: {decision: allow}
+  get_network_context:    {decision: allow}
+  check_policy:           {decision: allow}
+  check_port:             {decision: allow}
+  run_validation_suite:   {decision: allow}
+  evaluate_conditions:    {decision: allow}
+  detect_anomaly:         {decision: allow}
+  list_playbooks:         {decision: allow}
+  list_backups:           {decision: allow}
+  get_audit_log:          {decision: allow}
+  create_backup:          {decision: allow}
+  begin_change_window:    {decision: allow, bounds: {timeout_s: [5, 600]}}
+  confirm_change:         {decision: allow}
+  rollback_change:        {decision: allow}
+  confirm_action:         {decision: allow}
+  learn_baseline:         {decision: allow}
+  ping_host:
+    decision: allow
+    bounds: {count: [1, 20], targets: from_policy_allowed_test_targets}
+  iperf_test:
+    decision: allow
+    bounds: {duration_s: [1, 15], bandwidth_mbit: [1, 100], targets: from_policy_allowed_test_targets}
+
+  block_ip:
+    decision: allow_with_validation
+    validation_profile: web_server
+    deny_if:
+      - target_in_protected_ips
+      - prefix_shorter_than_max_block_prefix
+      - target_is_own_interface_address
+    confirm_if:
+      - prefix_length_below: 32
+      - blocklist_size_above: 20
+  allow_ip:
+    decision: allow_with_validation
+    validation_profile: web_server
+  unblock_ip:
+    decision: allow_with_validation
+    validation_profile: web_server
+  block_port:
+    decision: allow_with_validation
+    validation_profile: web_server
+    deny_if: [port_in_protected_ports_and_action_is_drop]
+  allow_port:
+    decision: allow_with_validation
+    validation_profile: web_server
+  add_firewall_rule:
+    decision: allow_with_validation
+    validation_profile: web_server
+    deny_if:
+      - port_in_protected_ports_and_action_is_drop
+      - action_is_drop_and_no_source_and_no_port
+      - target_in_protected_ips
+      - prefix_shorter_than_max_block_prefix
+    confirm_if:
+      - protocol_is_icmp_and_action_is_drop
+  remove_firewall_rule:
+    decision: allow_with_validation
+    validation_profile: web_server
+  set_bandwidth_limit:
+    decision: allow_with_validation
+    validation_profile: bandwidth_check
+    bounds: {rate_mbit: [1, 1000]}
+    deny_if: [interface_not_managed, classes_exceed_parent_rate]
+    confirm_if:
+      - rate_below_mbit: 5
+  remove_bandwidth_limit:
+    decision: allow_with_validation
+    validation_profile: web_server
+    deny_if: [interface_not_managed]
+  set_rate_limit:
+    decision: allow_with_validation
+    validation_profile: web_server
+    bounds: {rate_pps: [1, 1000000]}
+    deny_if: [applies_to_protected_port, applies_to_protected_ip]
+    confirm_if: [applies_to_critical_service]
+  remove_rate_limit:
+    decision: allow_with_validation
+    validation_profile: web_server
+  restore_backup:
+    decision: require_confirmation
+    validation_profile: connectivity_only
+  run_playbook:
+    decision: allow      # the playbook's own steps are each evaluated by this engine
+
+default: deny

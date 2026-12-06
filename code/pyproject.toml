@@ -1,0 +1,19 @@
+[project]
+name = "netassist-mcp"
+version = "1.0.0"
+description = "Intelligent Network Configuration Assistant using MCP and rule-based automation"
+requires-python = ">=3.11"
+dependencies = ["fastmcp>=2.0", "anthropic>=0.40", "httpx>=0.27", "pydantic>=2.5", "pyyaml>=6.0", "psutil>=5.9"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "matplotlib>=3.8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+  "real: needs a real Linux kernel with iptables/tc and root (run inside the lab container)",
+  "llm: calls a real LLM (ANTHROPIC_API_KEY, or a running Ollama with OLLAMA_SMOKE=1)",
+  "lab: needs the running lab; talks to the real MCP server (make lab-e2e)",
+]

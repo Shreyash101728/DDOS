@@ -1,0 +1,55 @@
+# Reactive rules: named, measurable conditions -> bounded responses.
+# Metrics come from monitoring (accepted = what the server actually receives after the firewall).
+conditions:
+  high_udp_traffic:
+    description: UDP packet rate far above the learned baseline
+    when: {metric: udp_pps, operator: '>', value_expr: 'baseline.udp_pps * 5', min_value: 2000, sustained_s: 5}
+  single_source_dominates:
+    description: One source sends most of the traffic
+    when: {metric: top_source_share_pct, operator: '>', value: 60, min_value_metric: {total_pps: 1000}}
+  syn_flood_like:
+    description: Many half-open TCP connections
+    when: {metric: syn_recv_connections, operator: '>', value: 200}
+  bandwidth_above_limit:
+    description: Interface transmit rate above 80 Mbit/s (egress is what tc can shape)
+    when: {metric: interface_tx_mbit, operator: '>', value: 80}
+
+playbooks:
+  - name: contain_udp_flood
+    description: Per-source UDP rate limit first; escalate to a temporary block of the dominant source
+    trigger: high_udp_traffic
+    steps:
+      - tool: set_rate_limit
+        params: {protocol: udp, rate: 500/second, per_source: true, burst: 1000}
+      - tool: block_ip
+        require_confirmation: true          # escalation to a block always needs a human yes
+        for_each: top_sources_above_share_pct_30
+        only_if_still_triggered: true
+        params: {duration_s: 600}
+    validate_with: web_server
+    on_validation_fail: rollback
+
+  # Same response with a looser first step. With one flood source (the Docker lab has one), 3000 pkt/s accepted stays above the
+  # 2000 pkt/s threshold, so the playbook escalates to blocking that source - after human approval. Used to demonstrate escalation.
+  - name: contain_udp_flood_strict
+    description: Looser per-source UDP limit; if the flood persists, ask a human to approve a temporary block of the dominant source
+    trigger: high_udp_traffic
+    steps:
+      - tool: set_rate_limit
+        params: {protocol: udp, rate: 3000/second, per_source: true, burst: 1000}
+      - tool: block_ip
+        require_confirmation: true
+        for_each: top_sources_above_share_pct_30
+        only_if_still_triggered: true
+        params: {duration_s: 600}
+    validate_with: web_server
+    on_validation_fail: rollback
+
+  - name: cap_bandwidth_hog
+    description: Cap egress bandwidth when the link is saturated
+    trigger: bandwidth_above_limit
+    steps:
+      - tool: set_bandwidth_limit
+        params: {interface: eth0, rate_mbit: 50}
+    validate_with: bandwidth_check
+    on_validation_fail: rollback

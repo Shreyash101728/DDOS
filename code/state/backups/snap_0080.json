@@ -1,0 +1,30 @@
+{
+  "id": "snap_0080",
+  "label": "chg_20261106_0080",
+  "created": 1793944296.297,
+  "firewall": [],
+  "tc": {
+    "eth0": {
+      "rate_mbit": 20.0,
+      "kind": "tbf",
+      "classes": [],
+      "commands": [
+        [
+          "qdisc",
+          "add",
+          "dev",
+          "eth0",
+          "root",
+          "tbf",
+          "rate",
+          "20mbit",
+          "burst",
+          "25kb",
+          "latency",
+          "400ms"
+        ]
+      ]
+    }
+  },
+  "checksum": "7d43972d49c9e6da0fefee47e2aafc812e729b657e12b47b245bb9f89a25b809"
+}

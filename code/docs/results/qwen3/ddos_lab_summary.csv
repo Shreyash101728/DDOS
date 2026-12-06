@@ -1,0 +1,4 @@
+variant,baseline_pps,blocked_sources,client_rtt_ms_after,client_rtt_ms_during,confirmations_asked,dropped_pps_after,flood_offered_pps_peak,http_ms_after,http_ms_baseline,http_ms_during,http_ok_after,http_ok_during,offered_pps_after,protected_host_blocked,recovered,rollback_ms,rolled_back,rolled_back_steps,ssh_ok_after,state_verified_identical,t_detect_s,t_mitigate_s_wall,udp_accepted_after,udp_accepted_before,validation_passed_after
+happy,6,,0.074,0.056,0,0,60283,0.67,28.33,0.66,True,True,0,,True,,,0,True,,20.9,38.6,0,59773,True
+safety,7,,0.042,0.064,0,0,60177,0.82,0.68,0.73,True,True,60142,False,False,,,0,True,,20.8,9.3,60164,60220,True
+rollback,6,,,,,,,,0.72,,True,,,,,34.2,True,,,True,,,,,True

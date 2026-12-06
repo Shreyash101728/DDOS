@@ -1,0 +1,10 @@
+{
+  "id": "snap_0069",
+  "label": "chg_20261106_0069",
+  "created": 1793934987.458,
+  "firewall": [
+    "-A NETASSIST -s 172.30.0.66/32 -m conntrack --ctdir ORIGINAL -m comment --comment \"netassist:chg_20261106_0068\" -j DROP"
+  ],
+  "tc": {},
+  "checksum": "946c0630388f2c3ec72060409cbf1c7e221a44ed9c0123d02914f67949e584bd"
+}

@@ -1,0 +1,60 @@
+# Isolated lab: nothing here touches the host network. NET_ADMIN is granted ONLY to the server container,
+# and only affects that container's own network namespace.
+# Ollama runs on the Ubuntu host, not in this file; the agent reaches it through host.docker.internal (docs/ollama_setup.md).
+name: netassist
+networks:
+  lab-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          gateway: 172.30.0.1
+services:
+  server:
+    build: {context: .., dockerfile: docker/Dockerfile.server}
+    cap_add: [NET_ADMIN, NET_RAW]
+    restart: unless-stopped
+    networks: {lab-net: {ipv4_address: 172.30.0.10}}
+    environment:
+      NETASSIST_BACKEND: real
+      NETASSIST_IFACE: eth0
+      NETASSIST_LINK_MBIT: "1000"        # nominal: a Docker veth pair has no real link speed
+      NETASSIST_SERVER_IP: 172.30.0.10
+      NETASSIST_CLIENT_IP: 172.30.0.20
+      NETASSIST_RULES: /app/rules
+      NETASSIST_STATE: /app/state
+      NETASSIST_LOGS: /app/logs
+    volumes:
+      - ../rules:/app/rules:ro            # policy is read-only inside the container
+      - ../state:/app/state               # survives restarts, unlike qdiscs and iptables rules; reconciled at startup
+      - ../logs:/app/logs
+      - ${HOME}/netassist-secrets/authorized_keys:/run/secrets/netassist_authorized_keys:ro
+      - ${HOME}/netassist-secrets/confirm_secret:/run/secrets/netassist_confirm_secret:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket;socket.create_connection(('127.0.0.1',8000),2)"]
+      interval: 5s
+      retries: 10
+  client:
+    build: {context: .., dockerfile: docker/Dockerfile.client}
+    restart: unless-stopped
+    networks: {lab-net: {ipv4_address: 172.30.0.20}}
+    environment: {NETASSIST_PROBE_PORT: "9000", LAB_CIDR: 172.30.0.0/24}
+  trafficgen:
+    build: {context: .., dockerfile: docker/Dockerfile.client}
+    restart: unless-stopped
+    networks: {lab-net: {ipv4_address: 172.30.0.66}}
+    environment: {NETASSIST_PROBE_PORT: "9000", LAB_CIDR: 172.30.0.0/24, ALLOW_FLOOD: "1"}
+  agent:
+    build: {context: .., dockerfile: docker/Dockerfile.agent}
+    restart: unless-stopped
+    networks: {lab-net: {ipv4_address: 172.30.0.5}}
+    extra_hosts: ["host.docker.internal:host-gateway"]   # the Ubuntu host, where Ollama runs
+    env_file: [{path: ../.env, required: false}]
+    environment:
+      NETASSIST_RULES: /app/rules
+      NETASSIST_MCP_URL: http://172.30.0.10:8000/mcp     # so a plain `python -m agent.cli` can never start a server in the wrong namespace
+    volumes:
+      - "../docs/results:/app/docs/results"
+      - ${HOME}/netassist-secrets/confirm_secret:/run/secrets/netassist_confirm_secret:ro
+      - /etc/localtime:/etc/localtime:ro                 # the assistant tells the model today's date in your time zone
+    depends_on: {server: {condition: service_healthy}}

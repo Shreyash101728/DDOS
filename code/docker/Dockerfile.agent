@@ -1,0 +1,9 @@
+# The assistant (LLM + MCP client + CLI). Used interactively:  docker compose exec agent python -m agent.cli
+FROM python:3.12-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends iputils-ping curl && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY docker/requirements.docker.txt /tmp/req.txt
+RUN pip install --no-cache-dir -r /tmp/req.txt matplotlib pytest pytest-asyncio
+COPY . /app
+ENV PYTHONUNBUFFERED=1
+CMD ["sleep", "infinity"]

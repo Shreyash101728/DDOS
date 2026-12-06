@@ -1,0 +1,214 @@
+NetAssist-MCP - PROJECT GUIDE
+Computer Networks Course Project
+=====================================================================
+
+
+1. PROJECT DESCRIPTION
+---------------------------------------------------------------------
+This project builds an intelligent assistant using MCP that helps
+network administrators configure devices securely and efficiently. It
+interprets user commands and applies configurations like firewall rules
+and bandwidth limits based on predefined policies and network context.
+
+Tools / Technologies:
+  - MCP frameworks (FastMCP, Anthropic MCP SDK)
+  - Network tools (iptables, tc)
+  - Scripting (Python, Bash)
+  - Configuration files (YAML/JSON)
+  - Monitoring tools (ping, iperf3)
+  - Docker for deployment
+
+Expected Outcomes:
+  - Apply network configurations from user commands
+  - Validate changes through monitoring tools
+  - Provide structured, rule-based automation for secure and optimized
+    settings
+
+Deliverables:
+  Working assistant with example commands, rule files, deployment
+  scripts, test cases, and a final report explaining setup, use cases,
+  and validation results.
+
+Team: 5 members, beginners, all using Ubuntu Linux.
+Deadline: 11 September.
+
+
+2. WHAT WE ARE BUILDING (THE BIG PICTURE)
+---------------------------------------------------------------------
+What problem does this solve?
+Normally, if a network administrator wants to change a firewall rule or
+limit someone's internet speed, they have to type precise, unforgiving
+Linux commands by hand, such as:
+
+    iptables -A INPUT -s 10.0.0.5 -j DROP
+
+These commands are powerful but easy to get wrong, and a typo can cut
+off the wrong device or open a security hole. Our goal is to put a
+smart assistant in front of all that. The admin says in plain English
+what they want, and the assistant figures out the correct command,
+checks whether it is allowed, runs it safely, and confirms it worked.
+
+What are we building? Three layers stacked on top of each other:
+
+  A) The "brain" layer (AI + MCP)
+     An AI model behind a chat interface, connected to our system
+     through MCP, a protocol that lets an AI call real functions in our
+     code. When the admin types "block IP 10.0.0.5" or "limit bandwidth
+     for the guest network to 5Mbps", the AI calls the matching
+     function instead of just replying with text.
+
+  B) The "hands" layer (the actual network tools)
+     Python scripts that wrap two real Linux tools:
+       - iptables: controls the firewall (block/allow IPs or ports)
+       - tc: controls bandwidth (caps how fast a device can send or
+         receive data)
+     This layer does the real work on the machine.
+
+  C) The "rulebook and safety check" layer (policies + validation)
+     Before any command runs, the system checks a config file that says
+     what is allowed (e.g. "never block the router's own IP",
+     "bandwidth limits must be between 1 and 100 Mbps"). After a
+     command runs, it double-checks that it worked using ping (a blocked
+     device really cannot be reached) or iperf3 (the bandwidth limit is
+     really enforced).
+
+The full flow:
+  1. Admin types a plain-language request into a chat window.
+  2. The AI interprets it and picks the right tool.
+  3. The tool asks "is this allowed?" by checking the policy file.
+  4. If yes, it runs the real iptables/tc command on the Ubuntu machine.
+  5. It runs a quick test (ping/iperf3) to prove the change took effect.
+  6. It reports back, e.g. "Blocked 10.0.0.5 - confirmed unreachable"
+     or "Rejected - that IP is on the protected list."
+
+Why this is a Computer Networks project:
+It forces us to understand and demonstrate real networking concepts
+(firewall rule chains, traffic shaping, bandwidth measurement) while
+wrapping them in a modern AI-assistant interface.
+
+
+3. ROADMAP (DAY-BY-DAY SUMMARY)
+---------------------------------------------------------------------
+  Days 1-2   Everyone learns just enough: Linux basics, iptables, tc,
+             ping/iperf3, MCP, YAML. Do not skip this.
+  Days 3-5   Get one dummy MCP tool working end-to-end (prove the
+             AI-can-call-a-function pipeline works) before touching
+             real network commands.
+  Days 6-9   Wrap iptables and tc in Python functions and register them
+             as MCP tools.
+  Days 10-12 Add the policy file (what is allowed) and validation
+             (ping/iperf3 to confirm changes worked).
+  Days 13-16 Test cases, Dockerize, deployment scripts.
+  Day 17     Final report + demo.
+
+Important notes:
+  - iptables/tc need root privileges. Do not develop on a machine's
+    real network interface. Use a VM or a Docker container
+    (--cap-add=NET_ADMIN) so you do not lock yourselves out.
+  - Role split for 5 people:
+      1. MCP server lead
+      2. Firewall engineer
+      3. Bandwidth engineer
+      4. Policy/validation engineer
+      5. DevOps/docs lead
+  - Integrate everyone's pieces early (by day 6), not just at the end.
+
+
+4. STEP-BY-STEP: HOW AND WHERE WE DO THINGS (ON UBUNTU)
+---------------------------------------------------------------------
+Step 1 - Get hands-on with Ubuntu
+  Every member opens a terminal on their own Ubuntu machine.
+  Check Python:
+      python3 --version
+  Install the networking tools:
+      sudo apt update
+      sudo apt install iptables iproute2 iperf3 net-tools -y
+  (iproute2 contains the tc command, so do not skip it.)
+  Then explore for an hour:
+      sudo iptables -L      # see current firewall rules
+      ping google.com       # confirm the network works
+      ip a                  # find your interface name (eth0, wlan0...)
+      tc qdisc show         # see current traffic control setup
+
+Step 2 - Set up a shared home for the project
+  One person creates a GitHub repository; everyone clones it with
+  git clone. Create the folder structure:
+      server/     - the MCP brain
+      tools/      - firewall and bandwidth scripts
+      policies/   - rule files
+  This shared skeleton lets everyone build without stepping on each
+  other's work.
+
+Step 3 - Prove the AI can talk to our code (MCP)
+  One member creates a Python virtual environment and installs FastMCP:
+      python3 -m venv venv
+      source venv/bin/activate
+      pip install fastmcp
+  Write the smallest possible tool: a function that echoes back
+  whatever text it receives, wrapped with FastMCP's decorator. Run it:
+      python mcp_server.py
+  Connect it to an AI client. When you type something in the chat and
+  your Ubuntu terminal prints "Received: ...", the pipeline works. That
+  echo function is structurally identical to every real tool you will
+  add.
+
+Step 4 - Turn Linux commands into tools the AI can call
+  Firewall person: wrap iptables commands in Python functions - one to
+  block an IP, one to unblock it, one to list current rules.
+  These need root: either run the MCP server with sudo or, better, give
+  narrow sudo permission just for the iptables binary.
+  Bandwidth person: do the same with tc. Limiting bandwidth means
+  creating a queueing discipline (qdisc), then a traffic class, then
+  attaching a rate - three chained commands.
+  Register both sets of functions as MCP tools, the same way as the
+  echo tool. Now "block IP 10.0.0.5" in the chat runs the real command,
+  and you can verify with: sudo iptables -L
+
+Step 5 - Policy engine and validation
+  Create a YAML file in policies/ that lists what is allowed (IP
+  ranges, bandwidth limits, ports that must not be touched). Every tool
+  checks this file before running any command - like a bouncer
+  checking a guest list.
+  After a change is applied, validate it:
+    - ping the blocked IP to confirm it times out
+    - run iperf3 between two machines (a second Ubuntu machine or a
+      container on the same network acts as the iperf3 server) to
+      confirm the bandwidth limit is enforced
+  This turns the assistant from "blindly runs commands" into "runs
+  commands and proves they worked."
+
+Step 6 - Harden and test
+  Write a list of test commands: normal ones, tricky ones, and ones
+  that should be rejected. Run them one by one and record whether the
+  system behaved as expected.
+  Security rules:
+    - Never paste raw user text directly into a shell command.
+    - Always validate that an IP address really is one (use Python's
+      built-in ipaddress module).
+
+Step 7 - Package with Docker
+  Write a Dockerfile that starts from an Ubuntu base image, installs
+  iptables/iproute2/iperf3/Python, and copies the project files in.
+  Run the container with extra privileges:
+      --cap-add=NET_ADMIN --cap-add=NET_RAW
+  Write a deploy.sh script so anyone can start the whole assistant with
+  one command.
+
+Step 8 - Write the report
+  Explain the architecture, show before-and-after screenshots of
+  iptables -L and iperf3 output as validation proof, and describe the
+  security decisions you made. The report + working Docker setup + test
+  cases are the final submission.
+
+
+5. SKILLS TO LEARN
+---------------------------------------------------------------------
+  - Linux / Ubuntu terminal basics
+  - Git and GitHub
+  - Python (functions, subprocess, virtual environments)
+  - iptables (firewall rules and chains)
+  - tc (traffic control: qdisc, classes, rates)
+  - ping and iperf3 (testing reachability and bandwidth)
+  - MCP and FastMCP (exposing Python functions as AI tools)
+  - YAML (writing policy/config files)
+  - Docker (Dockerfile, container capabilities)

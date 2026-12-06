@@ -1,0 +1,15 @@
+# Assets the assistant may never harm. These are also installed as ACCEPT/RETURN rules
+# at the very top of the NETASSIST chain, so later rules can never shadow them.
+protected:
+  ips:
+    - {ip: 172.30.0.5, reason: assistant/administrator host}
+    - {ip: 172.30.0.1, reason: lab gateway}
+    - {ip: 127.0.0.1,  reason: loopback}
+  ports:
+    - {port: 22,   protocol: tcp, reason: SSH management}
+    - {port: 8000, protocol: tcp, reason: MCP server}
+  critical_services:
+    web:   {port: 80,   protocol: tcp, never: [block, rate_limit_below_pps_100]}
+    iperf: {port: 5201, protocol: tcp, never: [block]}
+  never_throttle:
+    - {interface: eth0, class: management, min_rate_mbit: 2}

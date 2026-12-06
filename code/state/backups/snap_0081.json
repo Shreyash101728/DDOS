@@ -1,0 +1,32 @@
+{
+  "id": "snap_0081",
+  "label": "chg_20261106_0081",
+  "created": 1793944384.556,
+  "firewall": [
+    "-A NETASSIST -s 172.30.0.66/32 -m conntrack --ctdir ORIGINAL -m comment --comment \"netassist:chg_20261106_0080\" -j DROP"
+  ],
+  "tc": {
+    "eth0": {
+      "rate_mbit": 20.0,
+      "kind": "tbf",
+      "classes": [],
+      "commands": [
+        [
+          "qdisc",
+          "add",
+          "dev",
+          "eth0",
+          "root",
+          "tbf",
+          "rate",
+          "20mbit",
+          "burst",
+          "25kb",
+          "latency",
+          "400ms"
+        ]
+      ]
+    }
+  },
+  "checksum": "fd769f9c02eddcc9a73e09231e16c894cc141b5ac5af7d779041e65d118d8031"
+}

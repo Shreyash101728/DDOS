@@ -1,0 +1,17 @@
+# The device we configure: runs nginx (80), sshd (22), iperf3 server (5201) and the NetAssist MCP server (8000).
+FROM python:3.12-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      iptables iproute2 iperf3 nginx openssh-server conntrack iputils-ping curl procps tcpdump \
+    && rm -rf /var/lib/apt/lists/* \
+        && useradd -m -u 1001 admin \
+    && passwd -l admin \
+    && mkdir -p /run/sshd
+WORKDIR /app
+COPY docker/requirements.docker.txt /tmp/req.txt
+RUN pip install --no-cache-dir -r /tmp/req.txt pytest pytest-asyncio   # pytest: make lab-test runs here
+COPY . /app
+COPY docker/nginx.conf /etc/nginx/nginx.conf
+RUN chmod +x /app/docker/server_entrypoint.sh /app/scripts/*.sh
+ENV PYTHONUNBUFFERED=1 NETASSIST_BACKEND=real
+EXPOSE 22 80 5201 8000
+ENTRYPOINT ["/app/docker/server_entrypoint.sh"]

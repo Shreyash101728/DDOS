@@ -1,0 +1,20 @@
+# What counts as success. Probes run FROM the listed source host TOWARD the server.
+profiles:
+  web_server:
+    description: Server stays reachable and responsive for legitimate clients
+    max_latency_ratio: 3.0        # vs baseline RTT/HTTP time (with a small absolute floor)
+    checks:
+      - {type: ping, source: 172.30.0.20, target: 172.30.0.10, max_loss_pct: 0,  max_rtt_ms: 50}
+      - {type: tcp,  source: 172.30.0.20, target: 172.30.0.10, port: 22}
+      - {type: tcp,  source: 172.30.0.20, target: 172.30.0.10, port: 80}
+      - {type: http, source: 172.30.0.20, url: 'http://172.30.0.10/', expect_status: 200, max_time_ms: 500}
+  bandwidth_check:
+    description: Throughput near the configured limit, and the server still reachable
+    checks:
+      - {type: ping, source: 172.30.0.20, target: 172.30.0.10, max_loss_pct: 0, max_rtt_ms: 200}
+      - {type: tcp,  source: 172.30.0.20, target: 172.30.0.10, port: 80}
+      - {type: iperf_tcp, source: 172.30.0.20, target: 172.30.0.10, duration_s: 3, reverse: true, expect_mbit_within_pct_of_limit: 20}
+  connectivity_only:
+    description: Quick reachability check
+    checks:
+      - {type: ping, source: 172.30.0.20, target: 172.30.0.10, max_loss_pct: 0, max_rtt_ms: 200}
